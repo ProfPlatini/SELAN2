@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Eletrônica Analógica - SENAI</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        #quiz-container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); width: 100%; max-width: 550px; text-align: center; position: relative; }
+        .header { color: #ff0000; font-weight: bold; font-size: 32px; margin-bottom: 5px; letter-spacing: -1px; }
+        .sub-header { color: #004a8e; font-size: 14px; font-weight: bold; text-transform: uppercase; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .footer { margin-top: 25px; font-size: 16px; color: #444; font-weight: bold; border-top: 1px solid #eee; padding-top: 15px; }
+        .info-bar { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; background: #f8f9fa; padding: 10px; border-radius: 5px; }
+        .lives { color: #e74c3c; }
+        .hidden { display: none; }
+        input { width: 80%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+        button { background-color: #004a8e; color: white; border: none; padding: 14px; border-radius: 6px; cursor: pointer; font-size: 16px; width: 100%; margin-top: 10px; font-weight: bold; }
+        button:hover { background-color: #003566; }
+        .option-btn { background-color: #fff; color: #333; border: 1px solid #dcdcdc; text-align: left; margin-bottom: 10px; transition: 0.2s; padding: 12px; }
+        .option-btn:hover { background-color: #f1f1f1; border-color: #004a8e; }
+        .question-text { font-size: 18px; margin-bottom: 20px; font-weight: bold; color: #2c3e50; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div class="header">SENAI</div>
+    <div class="sub-header">Eletrônica Analógica</div>
+
+    <div id="login-screen">
+        <h3 style="margin-bottom: 5px;">Fundamentos de Eletrônica</h3>
+        <p style="font-size: 14px; color: #666;">Diodos, Resistores, Capacitores e CC</p>
+        <input type="text" id="student-name" placeholder="Seu Nome Completo">
+        <input type="text" id="student-class" placeholder="Sua Turma">
+        <button onclick="startQuiz()">INICIAR DESAFIO</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="info-bar">
+            <span id="display-name" style="color: #004a8e;"></span>
+            <span class="lives">Vidas: <span id="life-count">3</span> ❤️</span>
+        </div>
+        <div id="question-area">
+            <div class="question-text" id="q-text"></div>
+            <div id="options-area"></div>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2 id="result-title"></h2>
+        <p id="result-desc" style="font-size: 18px;"></p>
+        <button onclick="location.reload()">TENTAR NOVAMENTE</button>
+    </div>
+
+    <div class="footer">Prof° Platini</div>
+</div>
+
+<script>
+    let lives = 3;
+    let currentQuestionIndex = 0;
+    let studentData = { name: '', class: '' };
+
+    const questions = [
+        { q: "Qual a unidade de medida da Resistência Elétrica?", options: ["Volt", "Ampere", "Ohm (Ω)", "Farad"], correct: 2 },
+        { q: "O componente que tem como principal função limitar a corrente elétrica é o:", options: ["Capacitor", "Resistor", "Diodo", "Bateria"], correct: 1 },
+        { q: "A sigla LED significa:", options: ["Light Emitting Diode", "Long Electronic Device", "Low Energy Direct", "Luz de Energia Direta"], correct: 0 },
+        { q: "Em qual tipo de corrente o fluxo de elétrons ocorre em apenas um sentido?", options: ["Corrente Alternada (CA)", "Corrente Contínua (CC)", "Corrente Mista", "Corrente Reversa"], correct: 1 },
+        { q: "Qual a principal função de um capacitor?", options: ["Aumentar a tensão", "Armazenar energia em um campo elétrico", "Bloquear totalmente a corrente", "Transformar calor em luz"], correct: 1 },
+        { q: "O diodo permite a passagem da corrente em:", options: ["Ambos os sentidos", "Apenas um sentido", "Nenhum sentido", "Sentido alternado"], correct: 1 },
+        { q: "A unidade de medida da Capacitância é o:", options: ["Ohm", "Farad (F)", "Watt", "Volt"], correct: 1 },
+        { q: "Para ligar um LED sem queimá-lo em uma bateria de 9V, geralmente usamos um:", options: ["Resistor em série", "Capacitor em paralelo", "Diodo invertido", "Fio de cobre grosso"], correct: 0 },
+        { q: "O terminal positivo de um LED ou Diodo é chamado de:", options: ["Catodo", "Neutro", "Anodo", "Base"], correct: 2 },
+        { q: "O terminal negativo de um componente polarizado é o:", options: ["Anodo", "Gatilho", "Catodo", "Coletor"], correct: 2 },
+        { q: "De acordo com a Lei de Ohm, se a resistência aumenta (e a tensão é a mesma), a corrente:", options: ["Aumenta", "Diminui", "Fica igual", "Dobra"], correct: 1 },
+        { q: "Qual a unidade de medida da Tensão Elétrica?", options: ["Ampere", "Ohm", "Volt (V)", "Watt"], correct: 2 },
+        { q: "Um resistor com as cores Marrom, Preto e Vermelho tem qual valor?", options: ["100 Ω", "1k Ω (1000 Ω)", "10k Ω", "10 Ω"], correct: 1 },
+        { q: "O que acontece se ligarmos um diodo polarizado inversamente em um circuito CC?", options: ["Ele explode", "Ele conduz normalmente", "Ele bloqueia a passagem da corrente", "Ele aumenta a voltagem"], correct: 2 },
+        { q: "Capacitores eletrolíticos possuem polaridade. O que acontece se ligar invertido?", options: ["Funciona melhor", "Pode estufar ou explodir", "Não acontece nada", "Aumenta a carga"], correct: 1 },
+        { q: "Qual a unidade de medida da Corrente Elétrica?", options: ["Volt", "Ohm", "Ampere (A)", "Farad"], correct: 2 },
+        { q: "O LED é um tipo especial de:", options: ["Resistor", "Diodo", "Transformador", "Pilha"], correct: 1 },
+        { q: "Em um circuito série, a corrente que passa pelos componentes é:", options: ["Diferente em cada um", "A mesma em todos", "Sempre zero", "Invertida"], correct: 1 },
+        { q: "Qual material é mais usado na fabricação de semicondutores (diodos)?", options: ["Cobre", "Plástico", "Silício", "Borracha"], correct: 2 },
+        { q: "Um curto-circuito ocorre quando a resistência entre dois pontos é:", options: ["Muito alta", "Infinita", "Próxima de zero", "Exatamente 1k Ohm"], correct: 2 }
+    ];
+
+    function startQuiz() {
+        const name = document.getElementById('student-name').value;
+        const turma = document.getElementById('student-class').value;
+        if (!name || !turma) return alert("Por favor, preencha nome e turma!");
+
+        studentData = { name, class: turma };
+        document.getElementById('display-name').innerText = name;
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentQuestionIndex];
+        document.getElementById('q-text').innerText = `${currentQuestionIndex + 1}. ${q.q}`;
+        const optionsArea = document.getElementById('options-area');
+        optionsArea.innerHTML = '';
+
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.className = 'option-btn';
+            btn.onclick = () => checkAnswer(index);
+            optionsArea.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(choice) {
+        if (choice === questions[currentQuestionIndex].correct) {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                showQuestion();
+            } else {
+                endQuiz(true);
+            }
+        } else {
+            lives--;
+            document.getElementById('life-count').innerText = lives;
+            if (lives <= 0) {
+                endQuiz(false);
+            } else {
+                alert("Ops! Resposta incorreta. Você perdeu uma vida.");
+            }
+        }
+    }
+
+    function endQuiz(win) {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        const title = document.getElementById('result-title');
+        const desc = document.getElementById('result-desc');
+
+        if (win) {
+            title.innerText = "Excelente, " + studentData.name + "!";
+            title.style.color = "#27ae60";
+            desc.innerText = "Você demonstrou ótimo conhecimento em eletrônica analógica!";
+        } else {
+            title.innerText = "Fim de Jogo!";
+            title.style.color = "#e74c3c";
+            desc.innerText = "Suas vidas acabaram. Revise os conceitos de componentes e tente novamente!";
+        }
+    }
+</script>
+
+</body>
+</html>
